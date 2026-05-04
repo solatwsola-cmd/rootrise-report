@@ -1,0 +1,631 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>帳號現況報告書｜根系成長計劃</title>
+<style>
+:root{
+  --g:#2D6A4F;--gl:#E8F5EE;--gm:#95C8A8;--gd:#1B4332;
+  --ink:#1a1a1a;--mute:#888;--border:#e0e0da;--bg:#f5f5f2;--white:#fff;
+  --radius:8px;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{font-size:16px}
+body{
+  font-family:-apple-system,'Helvetica Neue','PingFang TC','Microsoft JhengHei',sans-serif;
+  background:var(--bg);color:var(--ink);line-height:1.65;
+  -webkit-text-size-adjust:100%;
+}
+
+/* topbar */
+.topbar{
+  background:var(--gd);color:#fff;padding:0 20px;height:52px;
+  display:flex;align-items:center;justify-content:space-between;
+  position:sticky;top:0;z-index:99;
+}
+.topbar-brand{font-size:14px;font-weight:600;letter-spacing:0.03em}
+.topbar-right{display:flex;gap:8px;align-items:center}
+.save-dot{
+  width:7px;height:7px;border-radius:50%;background:var(--gm);
+  opacity:0;transition:opacity 0.4s;flex-shrink:0;
+}
+.save-dot.show{opacity:1}
+.save-label{font-size:11px;color:rgba(255,255,255,0.45)}
+.btn{
+  border:none;border-radius:7px;padding:7px 16px;
+  font-size:13px;font-weight:600;cursor:pointer;font-family:inherit;white-space:nowrap;
+}
+.btn-pdf{background:var(--gm);color:var(--gd)}
+.btn-pdf:active{opacity:0.8}
+.btn-clear{background:rgba(255,255,255,0.1);color:rgba(255,255,255,0.6);font-weight:400}
+
+/* page */
+.page{max-width:720px;margin:0 auto;padding:20px 16px 64px}
+
+/* cover */
+.cover{
+  background:var(--gd);border-radius:12px;
+  padding:24px 20px 22px;margin-bottom:14px;color:#fff;
+}
+.cover-title{font-size:21px;font-weight:700;letter-spacing:0.04em;margin-bottom:3px}
+.cover-sub{font-size:12px;color:rgba(255,255,255,0.45);margin-bottom:18px}
+.cover-grid{display:grid;grid-template-columns:1fr 1fr;gap:11px}
+.cf label{display:block;font-size:10px;color:rgba(255,255,255,0.4);text-transform:uppercase;letter-spacing:0.07em;margin-bottom:4px}
+.cf input{
+  width:100%;background:rgba(255,255,255,0.1);border:1px solid rgba(255,255,255,0.16);
+  border-radius:7px;padding:8px 10px;color:#fff;font-size:14px;font-family:inherit;
+}
+.cf input::placeholder{color:rgba(255,255,255,0.22)}
+.cf input:focus{outline:none;border-color:var(--gm);background:rgba(255,255,255,0.15)}
+
+/* section */
+.section{background:var(--white);border-radius:10px;border:1px solid var(--border);margin-bottom:10px;overflow:hidden}
+.sec-head{
+  display:flex;align-items:center;gap:10px;padding:13px 16px;
+  cursor:pointer;user-select:none;border-bottom:1px solid transparent;transition:background 0.1s;
+}
+.sec-head:hover{background:#fafaf8}
+.sec-head.open{border-bottom-color:var(--border);background:var(--gl)}
+.sec-num{font-size:10px;font-weight:700;color:var(--gd);background:var(--gm);border-radius:20px;padding:2px 8px;letter-spacing:0.04em;flex-shrink:0}
+.sec-title{font-size:14px;font-weight:600;color:var(--gd);flex:1}
+.sec-arrow{color:var(--gm);font-size:12px;transition:transform 0.2s;flex-shrink:0}
+.sec-arrow.open{transform:rotate(180deg)}
+.sec-body{display:none;padding:16px}
+.sec-body.open{display:block}
+
+/* fields */
+.field{margin-bottom:14px}
+.field:last-child{margin-bottom:0}
+.fl{font-size:11px;font-weight:600;color:var(--mute);text-transform:uppercase;letter-spacing:0.06em;margin-bottom:5px;display:block}
+.fh{font-size:11px;color:#bbb;font-style:italic;font-weight:400;text-transform:none;letter-spacing:0;display:block;margin-bottom:4px}
+input[type=text],textarea{
+  width:100%;border:1px solid var(--border);border-radius:var(--radius);
+  padding:9px 11px;font-size:15px;font-family:inherit;color:var(--ink);
+  background:var(--white);transition:border-color 0.15s;-webkit-appearance:none;
+}
+input[type=text]:focus,textarea:focus{outline:none;border-color:var(--gm)}
+textarea{resize:vertical;line-height:1.65;min-height:80px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.hr{height:1px;background:var(--border);margin:14px 0}
+
+/* quick chips — key fields only */
+.chips{display:flex;flex-wrap:wrap;gap:7px;margin-bottom:6px}
+.chip{
+  padding:5px 13px;border:1px solid var(--border);border-radius:20px;
+  font-size:13px;color:var(--mute);cursor:pointer;
+  transition:all 0.13s;background:var(--white);user-select:none;white-space:nowrap;
+}
+.chip:hover{border-color:var(--gm);color:var(--g)}
+.chip.on{background:var(--gl);border-color:var(--g);color:var(--gd);font-weight:600}
+.chip-hint{font-size:11px;color:#bbb;margin-bottom:5px;font-style:italic}
+
+/* funnel */
+.funnel{display:grid;grid-template-columns:repeat(5,1fr);gap:7px;margin-bottom:6px}
+.fc{
+  text-align:center;padding:9px 3px;border:1px solid var(--border);border-radius:var(--radius);
+  font-size:12px;color:var(--mute);cursor:pointer;transition:all 0.13s;
+  background:var(--white);line-height:1.35;user-select:none;
+}
+.fc:hover{border-color:var(--gm)}
+.fc.on{background:var(--g);color:#fff;border-color:var(--g);font-weight:600}
+
+/* loop */
+.loop{border-left:3px solid var(--gm);padding:10px 12px;background:#fafaf8;border-radius:0 7px 7px 0;margin-bottom:8px}
+.loop-title{font-size:12px;font-weight:600;color:var(--gd);margin-bottom:6px}
+.loop textarea{background:var(--white);min-height:60px}
+
+/* sub label */
+.sub-sec{font-size:12px;font-weight:600;color:var(--g);padding:6px 10px;background:var(--gl);border-radius:6px;margin:14px 0 10px;border-left:3px solid var(--gm)}
+.sub-sec:first-child{margin-top:0}
+
+/* action */
+.action-row{display:grid;grid-template-columns:28px 1fr;gap:10px;align-items:start;margin-bottom:8px}
+.action-n{width:28px;height:28px;background:var(--g);color:#fff;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:700;flex-shrink:0;margin-top:8px}
+.action-inputs{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+
+/* course checkboxes */
+.course-grid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;margin-bottom:12px}
+.course-col{border:1px solid var(--border);border-radius:var(--radius);padding:10px 12px;background:var(--bg)}
+.course-col:first-child{background:var(--gl);border-color:var(--gm)}
+.course-col-title{font-size:10px;font-weight:700;color:var(--mute);text-transform:uppercase;margin-bottom:8px;letter-spacing:0.06em}
+.course-col:first-child .course-col-title{color:var(--gd)}
+.course-item{display:flex;align-items:center;gap:7px;font-size:13px;padding:3px 0;cursor:pointer}
+.course-item input{accent-color:var(--g);width:14px;height:14px;cursor:pointer;flex-shrink:0}
+
+/* notes panels */
+.note-panels{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.note-panel{border:1px solid var(--border);border-radius:var(--radius);overflow:hidden}
+.note-head{padding:8px 12px;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:0.06em}
+.note-panel:first-child .note-head{background:var(--gl);color:var(--gd)}
+.note-panel:last-child .note-head{background:var(--bg);color:var(--mute)}
+.note-panel textarea{border:none;border-radius:0;border-top:1px solid var(--border);min-height:110px}
+
+/* print */
+@media print{
+  @page{margin:14mm 18mm;size:A4}
+  body{background:#fff;font-size:11px}
+  .topbar{display:none!important}
+  .page{max-width:100%;padding:0}
+  .cover{background:var(--gd)!important;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  .section{page-break-inside:avoid}
+  .sec-body{display:block!important}
+  .sec-head{background:var(--gl)!important;-webkit-print-color-adjust:exact;print-color-adjust:exact;cursor:default}
+  .sec-head.open,.sec-head:not(.open){background:var(--gl)!important}
+  .sec-arrow,.btn{display:none!important}
+  .chip.on{background:var(--gl)!important;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  .fc.on{background:var(--g)!important;color:#fff!important;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  .loop{background:#fafaf8!important;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  .sub-sec{background:var(--gl)!important;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  .action-n{background:var(--g)!important;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  .course-col:first-child{background:var(--gl)!important;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  .note-panel:first-child .note-head{background:var(--gl)!important;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  textarea,input[type=text]{border:none;border-bottom:1px solid #ccc;border-radius:0;font-size:11px;padding:3px 2px}
+}
+
+/* mobile */
+@media(max-width:520px){
+  .cover-grid,.two,.action-inputs,.note-panels,.course-grid{grid-template-columns:1fr}
+  input[type=text],textarea{font-size:16px}
+  .page{padding:12px 12px 60px}
+  .funnel{grid-template-columns:repeat(5,1fr)}
+  .fc{font-size:11px;padding:8px 2px}
+}
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <div class="topbar-brand">帳號現況報告書</div>
+  <div class="topbar-right">
+    <div class="save-dot" id="save-dot"></div>
+    <span class="save-label" id="save-label">自動儲存中</span>
+    <button class="btn btn-clear" onclick="clearAll()">清除</button>
+    <button class="btn btn-pdf" onclick="window.print()">輸出 PDF</button>
+  </div>
+</div>
+
+<div class="page">
+
+  <!-- cover -->
+  <div class="cover">
+    <div class="cover-title">帳號現況報告書</div>
+    <div class="cover-sub">根系成長計劃 — 導師填寫版｜填寫內容自動儲存於本機</div>
+    <div class="cover-grid">
+      <div class="cf"><label>學員姓名</label><input type="text" id="f-name" placeholder="請輸入"></div>
+      <div class="cf"><label>IG 帳號</label><input type="text" id="f-ig" placeholder="@username"></div>
+      <div class="cf"><label>諮詢日期</label><input type="text" id="f-date" placeholder="YYYY/MM/DD"></div>
+      <div class="cf">
+        <label>諮詢類型</label>
+        <div class="chips" style="margin-top:4px">
+          <span class="chip" id="ct-a" onclick="single('ct','ct-a',null)">新手村</span>
+          <span class="chip" id="ct-b" onclick="single('ct','ct-b',null)">精準進階</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 01 帳號現況快照 -->
+  <div class="section" id="s01">
+    <div class="sec-head open" onclick="tog('s01')">
+      <span class="sec-num">01</span><span class="sec-title">帳號現況快照</span>
+      <span class="sec-arrow open" id="s01-a">▼</span>
+    </div>
+    <div class="sec-body open" id="s01-b">
+      <div class="two">
+        <div class="field"><label class="fl">追蹤人數</label><input type="text" id="f-followers" placeholder="例：1,200"></div>
+        <div class="field"><label class="fl">平均 Reels 觀看數</label><input type="text" id="f-views" placeholder="例：500"></div>
+        <div class="field"><label class="fl">平均互動率</label><input type="text" id="f-engage" placeholder="例：3%"></div>
+        <div class="field"><label class="fl">發文頻率（每週）</label><input type="text" id="f-freq" placeholder="例：2 支"></div>
+      </div>
+      <div class="field">
+        <label class="fl">目前變現狀態</label>
+        <div class="chips">
+          <span class="chip" id="mn-0" onclick="single('mn','mn-0','f-monetize')">尚未</span>
+          <span class="chip" id="mn-1" onclick="single('mn','mn-1','f-monetize')">準備啟動</span>
+          <span class="chip" id="mn-2" onclick="single('mn','mn-2','f-monetize')">有但不穩定</span>
+          <span class="chip" id="mn-3" onclick="single('mn','mn-3','f-monetize')">穩定變現</span>
+        </div>
+        <input type="text" id="f-monetize" placeholder="或直接輸入補充說明...">
+      </div>
+      <div class="hr"></div>
+      <div class="field"><label class="fl">學員自述帳號定位</label><textarea id="f-position" placeholder="學員用自己的話描述帳號在做什麼..."></textarea></div>
+      <div class="field">
+        <label class="fl">定位清晰度</label>
+        <div class="chips">
+          <span class="chip" id="cl-0" onclick="single('cl','cl-0','f-clarity')">清晰</span>
+          <span class="chip" id="cl-1" onclick="single('cl','cl-1','f-clarity')">部分清晰</span>
+          <span class="chip" id="cl-2" onclick="single('cl','cl-2','f-clarity')">模糊需收斂</span>
+        </div>
+        <input type="text" id="f-clarity" placeholder="補充說明...">
+      </div>
+      <div class="field"><label class="fl">導師觀察備註</label><textarea id="f-obs" placeholder="帳號整體第一印象、主要問題..."></textarea></div>
+    </div>
+  </div>
+
+  <!-- 02 內容健檢 -->
+  <div class="section" id="s02">
+    <div class="sec-head" onclick="tog('s02')">
+      <span class="sec-num">02</span><span class="sec-title">內容健檢</span>
+      <span class="sec-arrow" id="s02-a">▼</span>
+    </div>
+    <div class="sec-body" id="s02-b">
+      <div class="sub-sec">內容 #1</div>
+      <div class="two">
+        <div class="field"><label class="fl">主題 / 標題</label><input type="text" id="c1-title"></div>
+        <div class="field"><label class="fl">觀看數 / 互動率</label><input type="text" id="c1-data"></div>
+      </div>
+      <div class="field"><label class="fl">優點 / 問題觀察</label><textarea id="c1-note" rows="2" placeholder="前3秒、封面、文案、CTA..."></textarea></div>
+
+      <div class="sub-sec">內容 #2</div>
+      <div class="two">
+        <div class="field"><label class="fl">主題 / 標題</label><input type="text" id="c2-title"></div>
+        <div class="field"><label class="fl">觀看數 / 互動率</label><input type="text" id="c2-data"></div>
+      </div>
+      <div class="field"><label class="fl">優點 / 問題觀察</label><textarea id="c2-note" rows="2" placeholder="前3秒、封面、文案、CTA..."></textarea></div>
+
+      <div class="sub-sec">內容 #3</div>
+      <div class="two">
+        <div class="field"><label class="fl">主題 / 標題</label><input type="text" id="c3-title"></div>
+        <div class="field"><label class="fl">觀看數 / 互動率</label><input type="text" id="c3-data"></div>
+      </div>
+      <div class="field"><label class="fl">優點 / 問題觀察</label><textarea id="c3-note" rows="2" placeholder="前3秒、封面、文案、CTA..."></textarea></div>
+
+      <div class="hr"></div>
+      <div class="field"><label class="fl">整體共同優點</label><textarea id="f-good" rows="2" placeholder="3 支內容中一致做得好的地方..."></textarea></div>
+      <div class="field"><label class="fl">整體共同待加強</label><textarea id="f-weak" rows="2" placeholder="反覆出現的問題..."></textarea></div>
+      <div class="field"><label class="fl">最具潛力的內容方向</label><textarea id="f-potential" rows="2" placeholder="哪個方向持續深耕最有機會突破？"></textarea></div>
+    </div>
+  </div>
+
+  <!-- 03 IP 定位 -->
+  <div class="section" id="s03">
+    <div class="sec-head" onclick="tog('s03')">
+      <span class="sec-num">03</span><span class="sec-title">IP 定位分析</span>
+      <span class="sec-arrow" id="s03-a">▼</span>
+    </div>
+    <div class="sec-body" id="s03-b">
+      <div class="field"><label class="fl">目標受眾是誰</label><input type="text" id="f-audience" placeholder="例：25–35歲想副業的上班族女性"></div>
+      <div class="field"><label class="fl">受眾最大痛點 / 渴望</label><input type="text" id="f-pain" placeholder=""></div>
+      <div class="field"><label class="fl">看完帳號希望留下的印象</label><input type="text" id="f-impression" placeholder=""></div>
+      <div class="hr"></div>
+      <div class="field"><label class="fl">核心差異化</label><textarea id="f-diff" placeholder="從諮詢中挖掘的獨特之處..."></textarea></div>
+      <div class="field"><label class="fl">個人故事素材 / 原點</label><textarea id="f-story" placeholder="可發展成內容的獨特經歷..."></textarea></div>
+      <div class="field"><label class="fl">建議 IP 關鍵字</label><input type="text" id="f-keywords" placeholder="例：媽媽創業、低成本副業、真實分享"></div>
+    </div>
+  </div>
+
+  <!-- 04 卡點診斷 -->
+  <div class="section" id="s04">
+    <div class="sec-head" onclick="tog('s04')">
+      <span class="sec-num">04</span><span class="sec-title">卡點診斷</span>
+      <span class="sec-arrow" id="s04-a">▼</span>
+    </div>
+    <div class="sec-body" id="s04-b">
+      <div class="field">
+        <label class="fl">漏斗卡點位置（可複選）</label>
+        <div class="funnel" id="funnel-row">
+          <div class="fc" id="fn-0" onclick="funnel('fn-0')">做不出<br>內容</div>
+          <div class="fc" id="fn-1" onclick="funnel('fn-1')">沒人<br>看</div>
+          <div class="fc" id="fn-2" onclick="funnel('fn-2')">看了沒<br>互動</div>
+          <div class="fc" id="fn-3" onclick="funnel('fn-3')">互動沒<br>轉化</div>
+          <div class="fc" id="fn-4" onclick="funnel('fn-4')">轉化<br>不穩定</div>
+        </div>
+        <input type="text" id="f-funnel" placeholder="補充說明或其他卡點...">
+      </div>
+      <div class="field"><label class="fl">表層症狀（學員感覺到的）</label><textarea id="f-symptom" placeholder="學員自述遇到的問題..."></textarea></div>
+      <div class="field"><label class="fl">根本原因（導師診斷）</label><textarea id="f-root" placeholder="導師判斷的核心問題所在..."></textarea></div>
+      <div class="field">
+        <label class="fl">心態位置</label>
+        <div class="chips">
+          <span class="chip" id="mt-0" onclick="single('mt','mt-0','f-mindset')">歸因外部</span>
+          <span class="chip" id="mt-1" onclick="single('mt','mt-1','f-mindset')">部分自我反思</span>
+          <span class="chip" id="mt-2" onclick="single('mt','mt-2','f-mindset')">歸因內部、願意調整</span>
+        </div>
+        <input type="text" id="f-mindset" placeholder="補充觀察...">
+      </div>
+    </div>
+  </div>
+
+  <!-- 05 商業模型 -->
+  <div class="section" id="s05">
+    <div class="sec-head" onclick="tog('s05')">
+      <span class="sec-num">05</span><span class="sec-title">商業模型規劃</span>
+      <span class="sec-arrow" id="s05-a">▼</span>
+    </div>
+    <div class="sec-body" id="s05-b">
+      <div class="field">
+        <label class="fl">目標變現形式（可複選）</label>
+        <div class="chips">
+          <span class="chip" id="bz-0" onclick="multi('bz-0')">業配合作</span>
+          <span class="chip" id="bz-1" onclick="multi('bz-1')">個人服務</span>
+          <span class="chip" id="bz-2" onclick="multi('bz-2')">開課</span>
+          <span class="chip" id="bz-3" onclick="multi('bz-3')">導流實體</span>
+          <span class="chip" id="bz-4" onclick="multi('bz-4')">其他</span>
+        </div>
+      </div>
+      <div class="two">
+        <div class="field"><label class="fl">現有產品 / 服務</label><input type="text" id="f-product" placeholder="若有，請描述"></div>
+        <div class="field"><label class="fl">6 個月收入目標</label><input type="text" id="f-goal" placeholder="NT$ / 月"></div>
+      </div>
+      <div class="field"><label class="fl">每週可投入時間</label><input type="text" id="f-time" placeholder="例：10 小時"></div>
+      <div class="hr"></div>
+      <div class="field"><label class="fl">短期建議路徑（1–2 個月）</label><textarea id="f-short" placeholder="最近應該做什麼..."></textarea></div>
+      <div class="field"><label class="fl">中期建議路徑（3–6 個月）</label><textarea id="f-mid" placeholder="中期目標與方向..."></textarea></div>
+      <div class="field"><label class="fl">長期建議路徑（6 個月以上）</label><textarea id="f-long" placeholder="長期品牌藍圖..."></textarea></div>
+    </div>
+  </div>
+
+  <!-- 06 商業閉環 -->
+  <div class="section" id="s06">
+    <div class="sec-head" onclick="tog('s06')">
+      <span class="sec-num">06</span><span class="sec-title">商業閉環建議</span>
+      <span class="sec-arrow" id="s06-a">▼</span>
+    </div>
+    <div class="sec-body" id="s06-b">
+      <div class="loop"><div class="loop-title">① 內容曝光 → 引流</div><textarea id="lp-1" placeholder="目前用什麼內容吸引陌生受眾？鉤子是否清晰？CTA 有無引導私訊？"></textarea></div>
+      <div class="loop"><div class="loop-title">② 私訊 / 互動 → 建立信任</div><textarea id="lp-2" placeholder="私訊後有固定回應流程嗎？如何加深信任？是否有暖身內容？"></textarea></div>
+      <div class="loop"><div class="loop-title">③ 提案 / 介紹 → 成交</div><textarea id="lp-3" placeholder="如何介紹產品服務？定價是否合理？有沒有稀缺性設計？"></textarea></div>
+      <div class="loop"><div class="loop-title">④ 售後 → 回購 / 轉介紹</div><textarea id="lp-4" placeholder="成交後如何維繫客戶？有沒有回購機制或轉介紹誘因？"></textarea></div>
+      <div class="hr"></div>
+      <div class="field"><label class="fl">閉環最大斷點</label><textarea id="lp-gap" placeholder="目前整個閉環最容易流失的環節是哪裡？為什麼？"></textarea></div>
+      <div class="field"><label class="fl">修補建議</label><textarea id="lp-fix" placeholder="針對斷點的具體解法..."></textarea></div>
+    </div>
+  </div>
+
+  <!-- 07 行動清單 -->
+  <div class="section" id="s07">
+    <div class="sec-head" onclick="tog('s07')">
+      <span class="sec-num">07</span><span class="sec-title">立即行動清單</span>
+      <span class="sec-arrow" id="s07-a">▼</span>
+    </div>
+    <div class="sec-body" id="s07-b">
+      <div style="display:grid;grid-template-columns:28px 1fr;gap:10px;margin-bottom:4px">
+        <div></div>
+        <div class="action-inputs" style="font-size:10px;color:var(--mute);text-transform:uppercase;letter-spacing:0.06em">
+          <span>行動方向</span><span>成功判斷標準</span>
+        </div>
+      </div>
+      <div class="action-row"><div class="action-n">1</div><div class="action-inputs"><input type="text" id="a1" placeholder="例：確認定位關鍵字"><input type="text" id="a1s" placeholder="例：能用一句話說清楚"></div></div>
+      <div class="action-row"><div class="action-n">2</div><div class="action-inputs"><input type="text" id="a2" placeholder="例：每週固定發 3 支"><input type="text" id="a2s" placeholder="例：連續 4 週達標"></div></div>
+      <div class="action-row"><div class="action-n">3</div><div class="action-inputs"><input type="text" id="a3" placeholder="例：優化前 3 秒鉤子"><input type="text" id="a3s" placeholder="例：完成率提升至 40%"></div></div>
+      <div class="hr"></div>
+      <div class="two">
+        <div class="field"><label class="fl">學員最有把握的行動</label><input type="text" id="f-easy" placeholder="哪一件最有信心？"></div>
+        <div class="field"><label class="fl">學員感覺最難的行動</label><input type="text" id="f-hard" placeholder="哪一件最需要支撐？"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 08 課程建議 -->
+  <div class="section" id="s08">
+    <div class="sec-head" onclick="tog('s08')">
+      <span class="sec-num">08</span><span class="sec-title">後續課程建議</span>
+      <span class="sec-arrow" id="s08-a">▼</span>
+    </div>
+    <div class="sec-body" id="s08-b">
+      <div class="course-grid">
+        <div class="course-col">
+          <div class="course-col-title">優先推薦</div>
+          <label class="course-item"><input type="checkbox" id="c0">帳號 30 天陪跑</label>
+          <label class="course-item"><input type="checkbox" id="c1">短影音基礎班</label>
+          <label class="course-item"><input type="checkbox" id="c2">數據分析課</label>
+        </div>
+        <div class="course-col">
+          <div class="course-col-title">中期適合</div>
+          <label class="course-item"><input type="checkbox" id="c3">短影音 30 天陪跑</label>
+          <label class="course-item"><input type="checkbox" id="c4">2V1 IP 深度調整</label>
+        </div>
+        <div class="course-col">
+          <div class="course-col-title">長期規劃</div>
+          <label class="course-item"><input type="checkbox" id="c5">完整陪跑包套組</label>
+        </div>
+      </div>
+      <div class="field"><label class="fl">推薦課程原因</label><textarea id="f-course-reason" placeholder="說明為什麼這個階段最適合以上課程..."></textarea></div>
+    </div>
+  </div>
+
+  <!-- 09 30天回顧 -->
+  <div class="section" id="s09">
+    <div class="sec-head" onclick="tog('s09')">
+      <span class="sec-num">09</span><span class="sec-title">30 天後回顧</span>
+      <span class="sec-arrow" id="s09-a">▼</span>
+    </div>
+    <div class="sec-body" id="s09-b">
+      <div style="font-size:12px;color:var(--mute);margin-bottom:12px;font-style:italic">報告書發出 30 天後，導師與學員共同填寫。</div>
+      <div class="field">
+        <label class="fl">行動 1 執行狀況</label>
+        <div class="chips">
+          <span class="chip" id="rv0-a" onclick="single('rv0','rv0-a','rv-a1')">完成</span>
+          <span class="chip" id="rv0-b" onclick="single('rv0','rv0-b','rv-a1')">部分完成</span>
+          <span class="chip" id="rv0-c" onclick="single('rv0','rv0-c','rv-a1')">尚未開始</span>
+        </div>
+        <input type="text" id="rv-a1" placeholder="補充說明...">
+      </div>
+      <div class="field">
+        <label class="fl">行動 2 執行狀況</label>
+        <div class="chips">
+          <span class="chip" id="rv1-a" onclick="single('rv1','rv1-a','rv-a2')">完成</span>
+          <span class="chip" id="rv1-b" onclick="single('rv1','rv1-b','rv-a2')">部分完成</span>
+          <span class="chip" id="rv1-c" onclick="single('rv1','rv1-c','rv-a2')">尚未開始</span>
+        </div>
+        <input type="text" id="rv-a2" placeholder="補充說明...">
+      </div>
+      <div class="field">
+        <label class="fl">行動 3 執行狀況</label>
+        <div class="chips">
+          <span class="chip" id="rv2-a" onclick="single('rv2','rv2-a','rv-a3')">完成</span>
+          <span class="chip" id="rv2-b" onclick="single('rv2','rv2-b','rv-a3')">部分完成</span>
+          <span class="chip" id="rv2-c" onclick="single('rv2','rv2-c','rv-a3')">尚未開始</span>
+        </div>
+        <input type="text" id="rv-a3" placeholder="補充說明...">
+      </div>
+      <div class="hr"></div>
+      <div class="two">
+        <div class="field"><label class="fl">追蹤數變化</label><input type="text" id="rv-followers" placeholder="例：+200"></div>
+        <div class="field"><label class="fl">觀看數變化</label><input type="text" id="rv-views" placeholder="例：300 → 800"></div>
+        <div class="field"><label class="fl">是否收到私訊 / 詢問</label><input type="text" id="rv-dm" placeholder="有 / 沒有"></div>
+        <div class="field"><label class="fl">是否有成交</label><input type="text" id="rv-sale" placeholder="有（金額：＿）/ 沒有"></div>
+      </div>
+      <div class="hr"></div>
+      <div class="field"><label class="fl">學員自述 30 天最大收穫</label><textarea id="rv-student" placeholder="這 30 天最大的改變或突破..."></textarea></div>
+      <div class="field"><label class="fl">導師觀察與下一階段建議</label><textarea id="rv-mentor" placeholder="成長點、仍需加強的地方、下一步方向..."></textarea></div>
+    </div>
+  </div>
+
+  <!-- 10 其他備註 -->
+  <div class="section" id="s10">
+    <div class="sec-head" onclick="tog('s10')">
+      <span class="sec-num">10</span><span class="sec-title">其他備註</span>
+      <span class="sec-arrow" id="s10-a">▼</span>
+    </div>
+    <div class="sec-body" id="s10-b">
+      <div class="note-panels">
+        <div class="note-panel">
+          <div class="note-head">導師備註與觀察</div>
+          <textarea id="f-mentor-note" placeholder="額外觀察、學員特質、下次陪跑追蹤重點..."></textarea>
+        </div>
+        <div class="note-panel">
+          <div class="note-head">學員補充說明</div>
+          <textarea id="f-student-note" placeholder="特殊背景需求、諮詢後心得..."></textarea>
+        </div>
+      </div>
+    </div>
+  </div>
+
+</div><!-- end page -->
+
+<script>
+var STORE='rootrise_v2';
+var saveTimer=null;
+
+// all text field ids
+var TEXT_IDS=[
+  'f-name','f-ig','f-date',
+  'f-followers','f-views','f-engage','f-freq','f-monetize','f-position','f-clarity','f-obs',
+  'c1-title','c1-data','c1-note','c2-title','c2-data','c2-note','c3-title','c3-data','c3-note',
+  'f-good','f-weak','f-potential',
+  'f-audience','f-pain','f-impression','f-diff','f-story','f-keywords',
+  'f-funnel','f-symptom','f-root','f-mindset',
+  'f-biztype','f-product','f-goal','f-time','f-short','f-mid','f-long',
+  'lp-1','lp-2','lp-3','lp-4','lp-gap','lp-fix',
+  'a1','a1s','a2','a2s','a3','a3s','f-easy','f-hard',
+  'f-course-reason',
+  'rv-a1','rv-a2','rv-a3','rv-followers','rv-views','rv-dm','rv-sale','rv-student','rv-mentor',
+  'f-mentor-note','f-student-note'
+];
+var CHECK_IDS=['c0','c1','c2','c3','c4','c5'];
+var CHIP_GROUPS=['ct','mn','cl','mt'];
+var MULTI_IDS=['bz-0','bz-1','bz-2','bz-3','bz-4'];
+var FUNNEL_IDS=['fn-0','fn-1','fn-2','fn-3','fn-4'];
+var REVIEW_GROUPS=['rv0','rv1','rv2'];
+
+var state={singles:{},multis:{},funnels:[]};
+
+// ── Chip interactions ──
+function single(group,id,targetInput){
+  var prev=state.singles[group];
+  if(prev){var pe=document.getElementById(prev);if(pe)pe.classList.remove('on');}
+  if(prev===id){delete state.singles[group];}
+  else{
+    state.singles[group]=id;
+    var e=document.getElementById(id);if(e)e.classList.add('on');
+    if(targetInput){
+      var t=document.getElementById(targetInput);
+      if(t&&!t.value){t.value=e?e.textContent.trim():'';}
+    }
+  }
+  scheduleSave();
+}
+function multi(id){
+  var e=document.getElementById(id);if(!e)return;
+  if(e.classList.contains('on')){e.classList.remove('on');delete state.multis[id];}
+  else{e.classList.add('on');state.multis[id]=true;}
+  scheduleSave();
+}
+function funnel(id){
+  var e=document.getElementById(id);if(!e)return;
+  if(e.classList.contains('on')){
+    e.classList.remove('on');
+    state.funnels=state.funnels.filter(function(x){return x!==id;});
+  } else {
+    e.classList.add('on');state.funnels.push(id);
+  }
+  scheduleSave();
+}
+
+// ── Section toggle ──
+function tog(id){
+  var body=document.getElementById(id+'-b');
+  var head=document.querySelector('#'+id+' .sec-head');
+  var arrow=document.getElementById(id+'-a');
+  if(!body)return;
+  var open=body.classList.contains('open');
+  body.classList.toggle('open',!open);
+  if(head)head.classList.toggle('open',!open);
+  if(arrow)arrow.classList.toggle('open',!open);
+}
+
+// ── Save / Load ──
+function scheduleSave(){
+  clearTimeout(saveTimer);
+  saveTimer=setTimeout(doSave,700);
+}
+function doSave(){
+  var data={text:{},checks:{},chips:state};
+  TEXT_IDS.forEach(function(id){var e=document.getElementById(id);if(e)data.text[id]=e.value;});
+  CHECK_IDS.forEach(function(id){var e=document.getElementById(id);if(e)data.checks[id]=e.checked;});
+  try{localStorage.setItem(STORE,JSON.stringify(data));}catch(e){}
+  var dot=document.getElementById('save-dot');
+  var lbl=document.getElementById('save-label');
+  if(dot){dot.classList.add('show');setTimeout(function(){dot.classList.remove('show');},1000);}
+  if(lbl)lbl.textContent='已儲存';
+}
+function doLoad(){
+  var raw;try{raw=localStorage.getItem(STORE);}catch(e){}
+  if(!raw)return;
+  var data;try{data=JSON.parse(raw);}catch(e){return;}
+  if(data.text){TEXT_IDS.forEach(function(id){var e=document.getElementById(id);if(e&&data.text[id]!==undefined)e.value=data.text[id];});}
+  if(data.checks){CHECK_IDS.forEach(function(id){var e=document.getElementById(id);if(e&&data.checks[id]!==undefined)e.checked=data.checks[id];});}
+  if(data.chips){
+    state=data.chips;
+    // restore singles
+    Object.keys(state.singles).forEach(function(g){
+      var id=state.singles[g];var e=document.getElementById(id);if(e)e.classList.add('on');
+    });
+    // restore multis
+    Object.keys(state.multis||{}).forEach(function(id){var e=document.getElementById(id);if(e)e.classList.add('on');});
+    // restore funnels
+    (state.funnels||[]).forEach(function(id){var e=document.getElementById(id);if(e)e.classList.add('on');});
+  }
+  var lbl=document.getElementById('save-label');if(lbl)lbl.textContent='已載入儲存內容';
+}
+
+// ── Clear ──
+function clearAll(){
+  if(!confirm('確定要清除所有內容？此操作無法復原。'))return;
+  TEXT_IDS.forEach(function(id){var e=document.getElementById(id);if(e)e.value='';});
+  CHECK_IDS.forEach(function(id){var e=document.getElementById(id);if(e)e.checked=false;});
+  document.querySelectorAll('.chip.on,.fc.on').forEach(function(e){e.classList.remove('on');});
+  state={singles:{},multis:{},funnels:[]};
+  try{localStorage.removeItem(STORE);}catch(e){}
+  var lbl=document.getElementById('save-label');if(lbl)lbl.textContent='已清除';
+}
+
+// ── Attach input listeners ──
+TEXT_IDS.forEach(function(id){
+  var e=document.getElementById(id);
+  if(e)e.addEventListener('input',scheduleSave);
+});
+CHECK_IDS.forEach(function(id){
+  var e=document.getElementById(id);
+  if(e)e.addEventListener('change',scheduleSave);
+});
+
+// ── Init ──
+doLoad();
+var de=document.getElementById('f-date');
+if(de&&!de.value)de.value=new Date().toLocaleDateString('zh-TW');
+</script>
+</body>
+</html>
